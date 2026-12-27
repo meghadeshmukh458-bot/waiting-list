@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waiting List: sponsor a pet's wait</title>
+<style>
+:root{--bg:#eef4f3;--ink:#12302e;--card:#fff;--a:#00695c}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1d1c;--ink:#e3efed;--card:#182b29;--a:#4db6ac}}
+body{font:16px/1.5 system-ui;background:var(--bg);color:var(--ink);max-width:680px;margin:auto;padding:20px}
+.p{background:var(--card);padding:16px;margin:12px 0;border-left:6px solid var(--a)}
+button,input{font:inherit;padding:8px 12px}button{background:var(--a);color:var(--card);border:0;cursor:pointer}
+meter{width:100%}
+</style>
+<h1>Who has been waiting, and who might wait longest?</h1>
+<p>Sponsor food and vet care for pets likely to wait 100+ days. <b>Demo: pets are made up and payments are simulated.</b></p>
+<p><label>Model file (model.json from the notebook) <input type="file" id="f" accept=".json"></label></p>
+<p id="status" role="status">Using placeholder scores until you load model.json.</p>
+<p><label>Your gift (RM) <input type="number" id="amt" value="20" min="5"></label> <button id="split">Split across the 3 longest waits</button></p>
+<div id="list"></div><h2>Sandbox ledger</h2><p id="ledger"></p>
+<script>
+const base={Type:1,Age:3,Gender:1,MaturitySize:2,FurLength:1,Vaccinated:2,Dewormed:2,Sterilized:2,Health:1,Quantity:1,Fee:0,PhotoAmt:3,DescLen:300,Breed1:307,Color1:1,State:41326};
+const pets=[["Kopi",{Age:48,PhotoAmt:1,DescLen:60},.7],["Mochi",{Type:2,Breed1:266,Age:2,PhotoAmt:6},.2],["Bella",{Age:24,Quantity:1,DescLen:120},.55],["Oren",{Type:2,Breed1:266,Age:14,PhotoAmt:0},.65],["Lucky",{Age:5,Vaccinated:1,Sterilized:1},.3]].map(([n,o,d])=>({n,x:{...base,...o},p:d,got:0}));
+let gifts=[];
+try{const s=JSON.parse(localStorage.wl||'null');if(s){gifts=s.gifts;pets.forEach((q,i)=>q.got=s.got[i])}}catch(e){}
+const $=id=>document.getElementById(id);
+function score(m,x){let z=m.base;for(const t of m.trees){let n=t[0];while(!n[0])n=t[x[m.features[n[2]]]<=n[3]?n[4]:n[5]];z+=n[1]}return 1/(1+Math.exp(-z))}
+function draw(){
+ $('list').innerHTML=[...pets].sort((a,b)=>b.p-a.p).map(q=>`<div class="p"><b>${q.n}</b>, ${q.x.Type==1?'dog':'cat'}, ${q.x.Age} months<br>Chance of a 100+ day wait: ${Math.round(q.p*100)}%<br><meter min="0" max="150" value="${q.got}"></meter>RM ${q.got.toFixed(2)} of RM 150 care goal</div>`).join('');
+ $('ledger').textContent=gifts.length?gifts.join(' | '):'No gifts yet.';
+}
+$('split').onclick=()=>{
+ let a=Math.floor(+$('amt').value*100);if(!(a>=500)){$('status').textContent='Enter RM 5 or more.';return}
+ const open=[...pets].filter(q=>q.got<150).sort((a,b)=>b.p-a.p).slice(0,3),total=open.reduce((s,q)=>s+q.p,0);let used=0;
+ open.forEach(q=>{const c=Math.min(Math.floor(a*q.p/total),Math.round((150-q.got)*100));q.got=(Math.round(q.got*100)+c)/100;used+=c});
+ gifts.push(`SIM-${gifts.length+1}: RM ${(used/100).toFixed(2)} allocated, RM ${((a-used)/100).toFixed(2)} not charged`);
+ try{localStorage.wl=JSON.stringify({gifts,got:pets.map(q=>q.got)})}catch(e){}draw()};
+fetch('model.json').then(r=>r.ok?r.json():Promise.reject()).then(m=>{pets.forEach(q=>q.p=score(m,q.x));$('status').textContent='Scores come from the trained model.';draw()}).catch(()=>{});
+$('f').onchange=async e=>{try{const m=JSON.parse(await e.target.files[0].text());pets.forEach(q=>{const v=score(m,q.x);if(!isFinite(v))throw 0;q.p=v});$('status').textContent='Scores now come from your trained model.';draw()}catch(x){$('status').textContent='That file did not load. Choose the model.json made by the notebook.'}};
+draw();
+</script></html>
