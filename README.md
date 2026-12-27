@@ -13,7 +13,7 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
 ![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-222222?logo=githubpages&logoColor=white)
 
-### 👉 [Try the live demo](https://YOUR-USERNAME.github.io/waiting-list/)
+### 👉 [Try the live demo](https://meghadeshmukh458-bot.github.io/waiting-list/)
 
 > ⚠️ Demo pets are made up and payments are simulated.
 
